@@ -1,0 +1,1727 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f4ff" />
+  <title>會計學原理｜期末及格分數預估器</title>
+  <style>
+    :root{
+      --bg:#f6f4ff;
+      --bg2:#f1f6ff;
+      --card:#f7f7fb;
+      --text:#1b1b22;
+      --muted:#5b5b6a;
+      --line:rgba(20,20,35,.10);
+
+      /* Bauhaus blocks */
+      --b1:#ffd3a8; /* peach */
+      --b2:#b7dbff; /* sky */
+      --b3:#d7f2c2; /* mint */
+      --b4:#ffc6df; /* pink */
+      --b5:#e0d7ff; /* lavender */
+
+      /* Neumorphism shadows */
+      --sh1: 14px 14px 28px rgba(35,34,70,.10);
+      --sh2:-14px -14px 28px rgba(255,255,255,.90);
+      --in1: inset 10px 10px 18px rgba(35,34,70,.10);
+      --in2: inset -10px -10px 18px rgba(255,255,255,.90);
+
+      --radius:22px;
+      --radius2:16px;
+
+      --focus: rgba(80,120,255,.25);
+
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans TC",
+              "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:var(--font);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% 0%, var(--b2) 0%, transparent 55%),
+        radial-gradient(1000px 600px at 95% 10%, var(--b4) 0%, transparent 55%),
+        radial-gradient(1200px 900px at 30% 100%, var(--b3) 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+      overflow-x:hidden;
+    }
+
+    /* ---------- Layout ---------- */
+    .app{
+      min-height:100vh;
+      display:flex;
+      align-items:stretch;
+      max-width:1100px;
+      margin:0 auto;
+      padding:18px 18px 26px;
+      gap:16px;
+    }
+
+    /* Left nav (desktop) */
+    .sidebar{
+      width:280px;
+      flex:0 0 280px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    /* Top bar (mobile) */
+    .topbar{
+      display:none;
+      position:sticky;
+      top:0;
+      z-index:30;
+      padding:12px 12px 10px;
+      margin:-18px -18px 0;
+      background: rgba(246,244,255,.75);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbarRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .brandMini{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width:0;
+    }
+    .brandMini .title{
+      font-weight:800;
+      letter-spacing:.2px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .brandMini .subtitle{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:2px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .hambtn{
+      appearance:none;
+      border:0;
+      background:transparent;
+      padding:10px 10px;
+      border-radius:14px;
+      cursor:pointer;
+      box-shadow: var(--sh1), var(--sh2);
+    }
+    .hambtn:focus{ outline: 3px solid var(--focus); outline-offset:2px; }
+    .hambtn .bars{
+      width:22px;height:16px; position:relative;
+    }
+    .hambtn .bars span{
+      position:absolute; left:0; right:0;
+      height:2px; border-radius:2px;
+      background: rgba(20,20,35,.75);
+      transform-origin:center;
+      transition: transform .18s ease, top .18s ease, opacity .18s ease;
+    }
+    .hambtn .bars span:nth-child(1){ top:1px; }
+    .hambtn .bars span:nth-child(2){ top:7px; }
+    .hambtn .bars span:nth-child(3){ top:13px; }
+
+    .hambtn[aria-expanded="true"] .bars span:nth-child(1){ top:7px; transform:rotate(45deg); }
+    .hambtn[aria-expanded="true"] .bars span:nth-child(2){ opacity:0; }
+    .hambtn[aria-expanded="true"] .bars span:nth-child(3){ top:7px; transform:rotate(-45deg); }
+
+    .mobileMenu{
+      display:none;
+      margin-top:10px;
+      border-radius: var(--radius);
+      background: rgba(247,247,251,.92);
+      box-shadow: var(--sh1), var(--sh2);
+      border:1px solid rgba(20,20,35,.06);
+      overflow:hidden;
+    }
+    .mobileMenu.open{ display:block; }
+    .mobileMenu .navbtn{
+      width:100%;
+      justify-content:flex-start;
+      border-radius:0;
+      box-shadow:none;
+      border-bottom:1px solid var(--line);
+    }
+    .mobileMenu .navbtn:last-child{ border-bottom:none; }
+
+    /* Content */
+    .content{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      min-width:0;
+    }
+
+    /* ---------- Cards & elements ---------- */
+    .card{
+      background: rgba(247,247,251,.90);
+      border: 1px solid rgba(20,20,35,.06);
+      border-radius: var(--radius);
+      box-shadow: var(--sh1), var(--sh2);
+      overflow:hidden;
+      position:relative;
+    }
+    .cardInner{ padding:16px; }
+    .cardHeader{
+      padding:16px 16px 10px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      border-bottom:1px solid rgba(20,20,35,.05);
+    }
+    .cardTitle{
+      font-weight:900;
+      font-size:16px;
+      letter-spacing:.2px;
+      margin:0;
+    }
+    .cardNote{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.4;
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      border-radius: 999px;
+      padding:8px 12px;
+      font-weight:800;
+      font-size:12px;
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(20,20,35,.07);
+      box-shadow: 8px 8px 18px rgba(35,34,70,.08), -8px -8px 18px rgba(255,255,255,.90);
+      white-space:nowrap;
+    }
+
+    .brand{
+      display:flex;
+      align-items:flex-start;
+      gap:12px;
+      padding:14px 14px 12px;
+    }
+    .logo{
+      width:44px;height:44px;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 30% 25%, var(--b1) 0 50%, transparent 52%),
+        radial-gradient(circle at 65% 70%, var(--b2) 0 52%, transparent 54%),
+        radial-gradient(circle at 75% 25%, var(--b4) 0 40%, transparent 42%),
+        linear-gradient(145deg, rgba(255,255,255,.75), rgba(230,232,255,.55));
+      box-shadow: var(--sh1), var(--sh2);
+      border: 1px solid rgba(20,20,35,.06);
+      position:relative;
+      overflow:hidden;
+      flex:0 0 44px;
+    }
+    .logo:after{
+      content:"";
+      position:absolute; inset:-30%;
+      background: linear-gradient(135deg, rgba(255,255,255,.0), rgba(255,255,255,.55), rgba(255,255,255,.0));
+      transform: rotate(12deg);
+      opacity:.55;
+    }
+    .brandText{ min-width:0; }
+    .brandText .h{
+      margin:0;
+      font-weight:950;
+      font-size:16px;
+      letter-spacing:.2px;
+    }
+    .brandText .s{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+    }
+
+    .nav{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding:0 14px 14px;
+    }
+    .navbtn{
+      appearance:none;
+      border:0;
+      cursor:pointer;
+      width:100%;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:12px 14px;
+      border-radius: 18px;
+      background: rgba(247,247,251,.85);
+      box-shadow: var(--sh1), var(--sh2);
+      border: 1px solid rgba(20,20,35,.06);
+      transition: transform .08s ease, box-shadow .12s ease;
+      text-align:left;
+    }
+    .navbtn:active{ transform: translateY(1px); }
+    .navbtn:focus{ outline: 3px solid var(--focus); outline-offset:2px; }
+    .navbtn[aria-current="page"]{
+      background: rgba(255,255,255,.92);
+      border-color: rgba(80,120,255,.22);
+      box-shadow: 18px 18px 30px rgba(35,34,70,.10), -18px -18px 30px rgba(255,255,255,.95);
+    }
+    .navbtn .left{
+      display:flex; align-items:center; gap:10px; min-width:0;
+    }
+    .navbtn .label{
+      font-weight:900;
+      font-size:14px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .navbtn .sub{
+      display:block;
+      color:var(--muted);
+      font-size:12px;
+      margin-top:3px;
+      font-weight:700;
+    }
+    .navbtn .chev{
+      width:10px;height:10px;
+      border-right:2px solid rgba(20,20,35,.55);
+      border-bottom:2px solid rgba(20,20,35,.55);
+      transform: rotate(-45deg);
+      opacity:.65;
+      flex:0 0 10px;
+    }
+
+    /* Bauhaus icons */
+    .ico{
+      width:28px;height:28px;
+      border-radius: 12px;
+      display:grid;
+      place-items:center;
+      flex:0 0 28px;
+      border:1px solid rgba(20,20,35,.06);
+      box-shadow: 10px 10px 18px rgba(35,34,70,.08), -10px -10px 18px rgba(255,255,255,.90);
+      background: rgba(255,255,255,.65);
+      position:relative;
+      overflow:hidden;
+    }
+    .ico .shape{ display:block; position:absolute; }
+    .ico .c1{ width:12px;height:12px;border-radius:50%; background:var(--b1); left:6px; top:6px; }
+    .ico .c2{ width:12px;height:12px;border-radius:50%; background:var(--b2); right:5px; bottom:5px; opacity:.95; }
+    .ico .t1{
+      width:0;height:0;
+      border-left:7px solid transparent;
+      border-right:7px solid transparent;
+      border-bottom:12px solid var(--b4);
+      left:9px; bottom:5px;
+      opacity:.9;
+    }
+    .ico .sq1{ width:12px;height:12px; background:var(--b3); right:6px; top:6px; opacity:.95; border-radius:4px; }
+
+    /* Forms */
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    .grid3{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:12px;
+    }
+    .field{
+      background: rgba(247,247,251,.88);
+      border-radius: var(--radius2);
+      border:1px solid rgba(20,20,35,.06);
+      box-shadow: var(--sh1), var(--sh2);
+      padding:12px;
+      position:relative;
+      overflow:hidden;
+    }
+    .field:before{
+      content:"";
+      position:absolute;
+      inset: -25% -25% auto auto;
+      width:140px;height:140px;
+      background: radial-gradient(circle, rgba(255,255,255,.70), rgba(255,255,255,0));
+      transform: rotate(18deg);
+      pointer-events:none;
+      opacity:.65;
+    }
+    .labelRow{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:8px;
+    }
+    .field label{
+      font-weight:950;
+      font-size:13px;
+      letter-spacing:.2px;
+    }
+    .hint{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+      margin-top:6px;
+    }
+    .input{
+      width:100%;
+      border:0;
+      border-radius: 16px;
+      padding:12px 12px;
+      font-size:14px;
+      font-weight:800;
+      color:var(--text);
+      background: rgba(246,244,255,.60);
+      box-shadow: var(--in1), var(--in2);
+      border:1px solid rgba(20,20,35,.06);
+    }
+    .input:focus{
+      outline:none;
+      border-color: rgba(80,120,255,.35);
+      box-shadow: var(--in1), var(--in2), 0 0 0 4px var(--focus);
+    }
+    .input[aria-invalid="true"]{
+      border-color: rgba(255,80,120,.35);
+      box-shadow: var(--in1), var(--in2), 0 0 0 4px rgba(255,80,120,.18);
+    }
+
+    .actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-start;
+      margin-top:12px;
+    }
+    .btn{
+      appearance:none;
+      border:0;
+      cursor:pointer;
+      border-radius: 16px;
+      padding:12px 14px;
+      font-weight:950;
+      font-size:13px;
+      background: rgba(255,255,255,.88);
+      box-shadow: var(--sh1), var(--sh2);
+      border:1px solid rgba(20,20,35,.06);
+      transition: transform .08s ease;
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn:focus{ outline: 3px solid var(--focus); outline-offset:2px; }
+
+    .btn.primary{
+      background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(232,236,255,.78));
+      border-color: rgba(80,120,255,.20);
+    }
+
+    .divider{
+      height:1px;
+      background: rgba(20,20,35,.06);
+      margin:14px 0;
+    }
+
+    /* Result */
+    .hero{
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .bigNumber{
+      font-size:44px;
+      font-weight:1000;
+      letter-spacing:-.8px;
+      line-height:1.05;
+    }
+    .unit{
+      font-size:16px;
+      font-weight:950;
+      color:rgba(20,20,35,.78);
+      margin-left:6px;
+    }
+    .row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+    }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.70);
+      border:1px solid rgba(20,20,35,.06);
+      box-shadow: 10px 10px 18px rgba(35,34,70,.08), -10px -10px 18px rgba(255,255,255,.92);
+      font-weight:900;
+      font-size:12px;
+      color:rgba(20,20,35,.80);
+    }
+    .tag .dot{
+      width:10px;height:10px;border-radius:50%;
+      background: var(--b2);
+      box-shadow: 4px 4px 10px rgba(35,34,70,.08), -4px -4px 10px rgba(255,255,255,.90);
+      border:1px solid rgba(20,20,35,.06);
+    }
+    .tag .dot.p1{ background:var(--b1); }
+    .tag .dot.p2{ background:var(--b2); }
+    .tag .dot.p3{ background:var(--b3); }
+    .tag .dot.p4{ background:var(--b4); }
+    .tag .dot.p5{ background:var(--b5); }
+
+    .msg{
+      color:rgba(20,20,35,.78);
+      font-size:14px;
+      line-height:1.55;
+      font-weight:750;
+      margin:0;
+    }
+    .msg small{
+      display:block;
+      margin-top:6px;
+      color:var(--muted);
+      font-weight:800;
+      font-size:12px;
+    }
+
+    /* Breakdown */
+    .breakGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    .mini{
+      padding:12px;
+      border-radius: var(--radius2);
+      background: rgba(247,247,251,.88);
+      border:1px solid rgba(20,20,35,.06);
+      box-shadow: var(--sh1), var(--sh2);
+      position:relative;
+      overflow:hidden;
+    }
+    .mini .k{
+      font-size:12px;
+      color:var(--muted);
+      font-weight:900;
+      margin:0;
+    }
+    .mini .v{
+      margin:6px 0 0;
+      font-weight:1000;
+      font-size:22px;
+      letter-spacing:-.3px;
+    }
+    .mini .v span{ font-size:12px; font-weight:950; color:rgba(20,20,35,.70); margin-left:6px; }
+    .mini .accent{
+      position:absolute;
+      width:120px;height:120px;
+      right:-40px; top:-50px;
+      border-radius: 30px;
+      transform: rotate(15deg);
+      opacity:.55;
+      filter: saturate(1.05);
+    }
+    .mini .accent.a1{ background:var(--b1); }
+    .mini .accent.a2{ background:var(--b2); }
+    .mini .accent.a3{ background:var(--b3); }
+    .mini .accent.a4{ background:var(--b4); }
+
+    /* Chart */
+    .chartWrap{
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .chartTop{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .chartTitle{
+      margin:0;
+      font-weight:1000;
+      font-size:14px;
+      letter-spacing:.2px;
+    }
+    .chartSub{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.45;
+      font-weight:800;
+    }
+
+    .seg{
+      display:flex;
+      gap:8px;
+      background: rgba(246,244,255,.65);
+      border:1px solid rgba(20,20,35,.06);
+      box-shadow: var(--in1), var(--in2);
+      border-radius: 999px;
+      padding:6px;
+    }
+    .seg button{
+      appearance:none;
+      border:0;
+      cursor:pointer;
+      padding:10px 12px;
+      border-radius: 999px;
+      font-weight:950;
+      font-size:12px;
+      color:rgba(20,20,35,.78);
+      background: transparent;
+    }
+    .seg button[aria-pressed="true"]{
+      background: rgba(255,255,255,.88);
+      box-shadow: var(--sh1), var(--sh2);
+      border:1px solid rgba(20,20,35,.06);
+      color:rgba(20,20,35,.90);
+    }
+    .seg button:focus{ outline: 3px solid var(--focus); outline-offset:2px; }
+
+    svg{
+      width:100%;
+      height:auto;
+      display:block;
+      border-radius: var(--radius2);
+      background: rgba(255,255,255,.55);
+      border:1px solid rgba(20,20,35,.06);
+      box-shadow: var(--in1), var(--in2);
+      overflow:hidden;
+    }
+
+    .footerNote{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.5;
+      font-weight:800;
+      padding:0 2px 2px;
+    }
+
+    /* Sections (tabs content) */
+    .panel{ display:none; }
+    .panel.active{ display:block; }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .app{ flex-direction:column; padding-top:0; }
+      .sidebar{ display:none; }
+      .topbar{ display:block; }
+      .content{ margin-top:10px; }
+    }
+    @media (max-width: 720px){
+      .grid{ grid-template-columns: 1fr; }
+      .grid3{ grid-template-columns: 1fr; }
+      .breakGrid{ grid-template-columns: 1fr; }
+      .bigNumber{ font-size:40px; }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .navbtn, .btn, .hambtn .bars span{ transition:none !important; }
+    }
+
+    /* Utility */
+    .sr-only{
+      position:absolute;
+      width:1px;height:1px;
+      padding:0;margin:-1px;
+      overflow:hidden;clip:rect(0,0,0,0);
+      border:0;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Mobile topbar -->
+  <div class="topbar" role="banner">
+    <div class="topbarRow">
+      <div class="brandMini">
+        <div class="logo" aria-hidden="true"></div>
+        <div style="min-width:0">
+          <div class="title">會計學原理｜期末及格分數預估器</div>
+          <div class="subtitle">單頁互動｜預估值｜RWD</div>
+        </div>
+      </div>
+
+      <button class="hambtn" id="hambtn" aria-label="開啟選單" aria-expanded="false" aria-controls="mobileMenu">
+        <span class="sr-only">選單</span>
+        <div class="bars" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </button>
+    </div>
+
+    <div class="mobileMenu" id="mobileMenu" role="navigation" aria-label="分頁導覽（手機）">
+      <button class="navbtn" data-tab="tab-input" aria-current="page">
+        <span class="left">
+          <span class="ico" aria-hidden="true"><span class="shape c1"></span><span class="shape sq1"></span><span class="shape c2"></span></span>
+          <span>
+            <span class="label">輸入資料</span>
+            <span class="sub">填分數與次數</span>
+          </span>
+        </span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+
+      <button class="navbtn" data-tab="tab-result" aria-current="false">
+        <span class="left">
+          <span class="ico" aria-hidden="true"><span class="shape c1"></span><span class="shape t1"></span><span class="shape c2"></span></span>
+          <span>
+            <span class="label">結果與建議</span>
+            <span class="sub">期末需求預估</span>
+          </span>
+        </span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+
+      <button class="navbtn" data-tab="tab-chart" aria-current="false">
+        <span class="left">
+          <span class="ico" aria-hidden="true"><span class="shape sq1"></span><span class="shape c2"></span><span class="shape t1"></span></span>
+          <span>
+            <span class="label">圖形理解</span>
+            <span class="sub">函數關係可視化</span>
+          </span>
+        </span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+
+      <button class="navbtn" data-tab="tab-rules" aria-current="false">
+        <span class="left">
+          <span class="ico" aria-hidden="true"><span class="shape c1"></span><span class="shape sq1"></span><span class="shape t1"></span></span>
+          <span>
+            <span class="label">規則說明</span>
+            <span class="sub">你在算什麼？</span>
+          </span>
+        </span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+
+  <main class="app" role="main">
+    <!-- Desktop sidebar -->
+    <aside class="sidebar" aria-label="側邊導覽（桌機）">
+      <div class="card">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div class="brandText">
+            <p class="h">會計學原理｜期末及格分數預估器</p>
+            <p class="s">填入你目前的資訊，系統會即時計算「期末需要幾分」的<strong>預估值</strong>，並用圖形幫你理解變化。</p>
+          </div>
+        </div>
+        <div class="nav" role="navigation" aria-label="分頁導覽（桌機）">
+          <button class="navbtn" data-tab="tab-input" aria-current="page">
+            <span class="left">
+              <span class="ico" aria-hidden="true"><span class="shape c1"></span><span class="shape sq1"></span><span class="shape c2"></span></span>
+              <span>
+                <span class="label">輸入資料</span>
+                <span class="sub">填分數與次數</span>
+              </span>
+            </span>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+
+          <button class="navbtn" data-tab="tab-result" aria-current="false">
+            <span class="left">
+              <span class="ico" aria-hidden="true"><span class="shape c1"></span><span class="shape t1"></span><span class="shape c2"></span></span>
+              <span>
+                <span class="label">結果與建議</span>
+                <span class="sub">期末需求預估</span>
+              </span>
+            </span>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+
+          <button class="navbtn" data-tab="tab-chart" aria-current="false">
+            <span class="left">
+              <span class="ico" aria-hidden="true"><span class="shape sq1"></span><span class="shape c2"></span><span class="shape t1"></span></span>
+              <span>
+                <span class="label">圖形理解</span>
+                <span class="sub">函數關係可視化</span>
+              </span>
+            </span>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+
+          <button class="navbtn" data-tab="tab-rules" aria-current="false">
+            <span class="left">
+              <span class="ico" aria-hidden="true"><span class="shape c1"></span><span class="shape sq1"></span><span class="shape t1"></span></span>
+              <span>
+                <span class="label">規則說明</span>
+                <span class="sub">你在算什麼？</span>
+              </span>
+            </span>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardInner">
+          <div class="pill" title="提醒">
+            <span aria-hidden="true">🧮</span>
+            <span>結果是「預估值」：用來幫你規劃準備方向</span>
+          </div>
+          <div class="divider"></div>
+          <div class="pill" title="小技巧">
+            <span aria-hidden="true">🗓️</span>
+            <span>出席與實習課分數，通常比你想像的更能「降壓」</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <section class="content" aria-label="內容區">
+
+      <!-- TAB: INPUT -->
+      <div class="panel active" id="tab-input" role="region" aria-label="輸入資料">
+        <div class="card">
+          <div class="cardHeader">
+            <div>
+              <h2 class="cardTitle">輸入資料</h2>
+              <p class="cardNote">不知道就先填「你目前的合理預估」。除了期中成績以外，未填者將以 0 計。</p>
+            </div>
+            <div class="pill" title="即時計算">
+              <span aria-hidden="true">⚡</span>
+              <span>輸入即更新</span>
+            </div>
+          </div>
+
+          <div class="cardInner">
+            <div class="grid">
+              <div class="field">
+                <div class="labelRow">
+                  <label for="midterm">期中考成績</label>
+                  <span class="pill" style="padding:6px 10px;font-size:11px;">必填</span>
+                </div>
+                <input class="input" id="midterm" inputmode="decimal" autocomplete="off" placeholder="例如：92" />
+                <div class="hint">請直接填你拿到的期中分數（不用換算）。</div>
+              </div>
+
+              <div class="field">
+                <div class="labelRow">
+                  <label for="prac">實習課（小考總平均）</label>
+                  <span class="pill" style="padding:6px 10px;font-size:11px;">0–100</span>
+                </div>
+                <input class="input" id="prac" inputmode="decimal" autocomplete="off" placeholder="例如：78" />
+                <div class="hint">請估一個「整體平均」即可。</div>
+              </div>
+            </div>
+
+            <div style="height:12px"></div>
+
+            <div class="grid3">
+              <div class="field">
+                <div class="labelRow">
+                  <label for="absent">缺席次數</label>
+                  <span class="pill" style="padding:6px 10px;font-size:11px;">可填 0</span>
+                </div>
+                <input class="input" id="absent" inputmode="numeric" autocomplete="off" placeholder="例如：1" />
+                <div class="hint">缺席越多，出席分數會逐步下降。</div>
+              </div>
+
+              <div class="field">
+                <div class="labelRow">
+                  <label for="qCount">quiz 參與次數</label>
+                  <span class="pill" style="padding:6px 10px;font-size:11px;">填次數</span>
+                </div>
+                <input class="input" id="qCount" inputmode="numeric" autocomplete="off" placeholder="例如：2" />
+                <div class="hint">不確定就先填你目前預期會參加幾次。</div>
+              </div>
+
+              <div class="field">
+                <div class="labelRow">
+                  <label for="earlyCount">早鳥準時次數</label>
+                  <span class="pill" style="padding:6px 10px;font-size:11px;">填次數</span>
+                </div>
+                <input class="input" id="earlyCount" inputmode="numeric" autocomplete="off" placeholder="例如：1" />
+                <div class="hint">先抓你覺得做得到的次數即可。</div>
+              </div>
+            </div>
+
+            <div style="height:12px"></div>
+
+            <div class="grid">
+              <div class="field">
+                <div class="labelRow">
+                  <label for="flexCount">預估彈性週參與次數</label>
+                  <span class="pill" style="padding:6px 10px;font-size:11px;">填次數</span>
+                </div>
+                <input class="input" id="flexCount" inputmode="numeric" autocomplete="off" placeholder="例如：2" />
+                <div class="hint">填你預估會參與的次數即可。</div>
+              </div>
+
+              <div class="field">
+                <div class="labelRow">
+                  <label for="autoGo">分頁快速跳轉</label>
+                  <span class="pill" style="padding:6px 10px;font-size:11px;">選擇</span>
+                </div>
+                <select class="input" id="autoGo" aria-label="分頁快速跳轉">
+                  <option value="tab-result">看結果與建議</option>
+                  <option value="tab-chart">看圖形理解</option>
+                  <option value="tab-rules">看規則說明</option>
+                </select>
+                <div class="hint">資料填好後可直接跳去看結果或圖形。</div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn primary" id="btnRecalc">重新計算</button>
+              <button class="btn" id="btnJump">跳到你選的分頁</button>
+              <span class="pill" id="statusPill" aria-live="polite">
+                <span aria-hidden="true">📌</span>
+                <span id="statusText">等你輸入期中成績後就會開始計算</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: RESULT -->
+      <div class="panel" id="tab-result" role="region" aria-label="結果與建議">
+        <div class="card">
+          <div class="cardHeader">
+            <div>
+              <h2 class="cardTitle">結果與建議</h2>
+              <p class="cardNote">以下為<strong>預估值</strong>：用來幫你安排準備節奏。實際仍以課程公告與成績為準。</p>
+            </div>
+            <div class="pill" title="目標">
+              <span aria-hidden="true">🎯</span>
+              <span>及格門檻：60</span>
+            </div>
+          </div>
+
+          <div class="hero">
+            <div class="row" style="justify-content:space-between; align-items:flex-end;">
+              <div>
+                <div style="font-weight:950; color:rgba(20,20,35,.72); letter-spacing:.2px;">你預估期末至少需要</div>
+                <div class="bigNumber">
+                  <span id="reqFinal">—</span><span class="unit">分</span>
+                </div>
+              </div>
+              <div class="row">
+                <div class="tag" title="目前預估總分">
+                  <span class="dot p2" aria-hidden="true"></span>
+                  <span>目前預估總分：<span id="totalNow">—</span> / 100</span>
+                </div>
+                <div class="tag" title="加分次數">
+                  <span class="dot p4" aria-hidden="true"></span>
+                  <span>加分次數合計：<span id="bonusCount">—</span></span>
+                </div>
+              </div>
+            </div>
+
+            <p class="msg" id="encourage">
+              先把期中成績輸入後，系統會幫你算出一個「期末需求預估值」。
+              <small>提醒：這只是工具，目的是幫你找方向；不是要把你嚇到。</small>
+            </p>
+
+            <div class="divider"></div>
+
+            <div class="breakGrid" aria-label="分數拆解（預估）">
+              <div class="mini">
+                <div class="accent a2" aria-hidden="true"></div>
+                <p class="k">考試區（期中+期末+加分）</p>
+                <p class="v"><span id="examScore">—</span><span>／70</span></p>
+              </div>
+              <div class="mini">
+                <div class="accent a3" aria-hidden="true"></div>
+                <p class="k">實習課（小考）</p>
+                <p class="v"><span id="pracScore">—</span><span>／20</span></p>
+              </div>
+              <div class="mini">
+                <div class="accent a1" aria-hidden="true"></div>
+                <p class="k">出席</p>
+                <p class="v"><span id="attScore">—</span><span>／10</span></p>
+              </div>
+              <div class="mini">
+                <div class="accent a4" aria-hidden="true"></div>
+                <p class="k">出席率（估計）</p>
+                <p class="v"><span id="attRate">—</span><span>％</span></p>
+              </div>
+            </div>
+
+            <p class="footerNote" id="edgeNote"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: CHART -->
+      <div class="panel" id="tab-chart" role="region" aria-label="圖形理解">
+        <div class="card">
+          <div class="chartWrap">
+            <div class="chartTop">
+              <div>
+                <h2 class="chartTitle">圖形理解（數學函數繪圖）</h2>
+                <p class="chartSub" id="chartDesc">
+                  這張圖把「其他條件固定」後，畫出分數需求如何變動。你會看到：期中越高，通常期末需求越低。
+                </p>
+              </div>
+
+              <div class="seg" role="group" aria-label="圖表切換">
+                <button id="modeA" aria-pressed="true" type="button">期末需求 vs 期中</button>
+                <button id="modeB" aria-pressed="false" type="button">總分 vs 期末</button>
+              </div>
+            </div>
+
+            <svg id="chart" viewBox="0 0 900 420" role="img" aria-label="分數關係圖">
+              <!-- Drawn by JS -->
+            </svg>
+
+            <div class="row">
+              <div class="pill" title="你的點">
+                <span aria-hidden="true">📍</span>
+                <span>你的點：期中 <span id="ptM">—</span>，期末需求 <span id="ptF">—</span></span>
+              </div>
+              <div class="pill" title="及格線">
+                <span aria-hidden="true">📏</span>
+                <span>圖上會標示「及格門檻 60」</span>
+              </div>
+            </div>
+
+            <p class="footerNote">
+              註：圖形是依你目前輸入的資訊計算，屬於預估用途。若你調整出席/實習/加分次數，曲線會跟著改變。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: RULES -->
+      <div class="panel" id="tab-rules" role="region" aria-label="規則說明">
+        <div class="card">
+          <div class="cardHeader">
+            <div>
+              <h2 class="cardTitle">規則說明（簡要）</h2>
+              <p class="cardNote">這裡用比較直覺的方式說明，讓你知道工具在算什麼。</p>
+            </div>
+            <div class="pill" title="透明">
+              <span aria-hidden="true">🔎</span>
+              <span>清楚可核對</span>
+            </div>
+          </div>
+
+          <div class="cardInner">
+            <div class="field">
+              <div class="labelRow">
+                <div>
+                  <div style="font-weight:1000;">重點規則</div>
+                  <div class="hint" style="margin-top:6px;">
+                    1) 期中與期末視為同一個考試整體（合併占 70%）。<br/>
+                    2) 實習課（小考）占 20%。<br/>
+                    3) 出席占 10%，缺席次數會讓出席分數逐步下降（扣到 0 為止）。<br/>
+                    4) 你填的加分次數會被加進考試整體（仍會受考試整體上限影響）。<br/>
+                    5) 工具回傳的是「預估值」，目的是幫你規劃準備方向，不是要讓你灰心。
+                  </div>
+                </div>
+                <span class="pill" style="padding:6px 10px;font-size:11px;">避免壓力</span>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="hint">
+                小提醒：如果你看到期末需求偏高，先別急著緊張。通常你可以從三個方向把需求往下拉：<br/>
+                （i）把實習課小考平均穩住、（ii）把出席拉回來、（iii）把能做到的加分次數確實完成。<br/>
+                你只要有在做，曲線會往你希望的方向走。
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn primary" id="btnBackInput">回到輸入資料</button>
+              <button class="btn" id="btnBackResult">回到結果頁</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /******************************************************************
+     * 會計學原理｜期末及格分數預估器
+     * - 單頁、無外部 JS/CSS
+     * - 即時計算 + SVG 繪圖
+     *
+     * 說明：
+     * 1) 期中+期末視為整體占 70%：S_exam_base = 70 * ((0.5*M + 0.5*F)/100) = 0.35*M + 0.35*F
+     * 2) 實習課占 20%：S_prac = 20*(P/100)
+     * 3) 出席占 10%：att_rate = max(0, 100 - 2*A)；S_att=10*(att_rate/100)
+     * 4) 加分次數加進考試整體 70 分內，但不顯示「每次幾分」
+     *    內部用常數 k（預設 2）換算到 70 分區：S_bonus_raw = k*(Qn+En+Fn)
+     *    S_exam_total = min(70, S_exam_base + S_bonus_raw)
+     ******************************************************************/
+
+    (function(){
+      'use strict';
+
+      // ---------- DOM ----------
+      const $ = (sel) => document.querySelector(sel);
+
+      const midtermEl = $('#midterm');
+      const pracEl = $('#prac');
+      const absentEl = $('#absent');
+      const qEl = $('#qCount');
+      const eEl = $('#earlyCount');
+      const fEl = $('#flexCount');
+      const autoGoEl = $('#autoGo');
+
+      const btnRecalc = $('#btnRecalc');
+      const btnJump = $('#btnJump');
+      const btnBackInput = $('#btnBackInput');
+      const btnBackResult = $('#btnBackResult');
+
+      const statusText = $('#statusText');
+      const statusPill = $('#statusPill');
+
+      const reqFinalEl = $('#reqFinal');
+      const totalNowEl = $('#totalNow');
+      const bonusCountEl = $('#bonusCount');
+
+      const examScoreEl = $('#examScore');
+      const pracScoreEl = $('#pracScore');
+      const attScoreEl = $('#attScore');
+      const attRateEl = $('#attRate');
+
+      const encourageEl = $('#encourage');
+      const edgeNoteEl = $('#edgeNote');
+
+      const chartEl = $('#chart');
+      const ptMEl = $('#ptM');
+      const ptFEl = $('#ptF');
+      const chartDescEl = $('#chartDesc');
+
+      const modeA = $('#modeA');
+      const modeB = $('#modeB');
+
+      const hambtn = $('#hambtn');
+      const mobileMenu = $('#mobileMenu');
+
+      // ---------- Constants ----------
+      const PASS = 60;
+
+      // k：每次加分換算到 70 分區的貢獻值（內部固定，不在頁面顯示）
+      const K_BONUS = 2;
+
+      // ---------- State ----------
+      const state = {
+        tab: 'tab-input',
+        chartMode: 'A', // 'A' = reqFinal vs midterm, 'B' = total vs final
+        inputs: {
+          M: null,
+          P: 0,
+          A: 0,
+          Qn: 0,
+          En: 0,
+          Fn: 0
+        },
+        computed: {
+          bonusCount: 0,
+          attRate: 100,
+          S_att: 10,
+          S_prac: 0,
+          // for current (unknown F) we will use required F as point; but we also compute with F=0 for "now"
+          reqFinal: null,
+          totalNow: null,
+          examTotalAtReq: null,
+          edgeCase: null
+        }
+      };
+
+      // ---------- Helpers ----------
+      function clamp(n, lo, hi){
+        if (Number.isNaN(n)) return lo;
+        return Math.min(hi, Math.max(lo, n));
+      }
+
+      function toNumber(raw){
+        if (raw === null || raw === undefined) return NaN;
+        const s = String(raw).trim().replace(/,/g,'');
+        if (s === '') return NaN;
+        const n = Number(s);
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function toInt(raw){
+        const n = Math.floor(toNumber(raw));
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function ceilSafe(n){
+        if (!Number.isFinite(n)) return NaN;
+        return Math.ceil(n);
+      }
+
+      function fmt1(n){
+        if (!Number.isFinite(n)) return '—';
+        return (Math.round(n * 10) / 10).toFixed(1);
+      }
+
+      function fmt0(n){
+        if (!Number.isFinite(n)) return '—';
+        return String(Math.round(n));
+      }
+
+      function isFilledMidterm(){
+        return Number.isFinite(state.inputs.M);
+      }
+
+      // ---------- Core Calculator ----------
+      function calcPieces(inputs){
+        const M = inputs.M;
+        const P = clamp(inputs.P, 0, 100);
+        const A = Math.max(0, inputs.A|0);
+        const B = Math.max(0, (inputs.Qn|0) + (inputs.En|0) + (inputs.Fn|0));
+
+        const attRate = clamp(100 - 2*A, 0, 100);
+        const S_att = 10 * (attRate / 100);
+        const S_prac = 20 * (P / 100);
+
+        const S_bonus_raw = K_BONUS * B;
+
+        return { M, P, A, B, attRate, S_att, S_prac, S_bonus_raw };
+      }
+
+      function totalScoreGivenFinal(inputs, F){
+        // returns total with min cap on exam section
+        const parts = calcPieces(inputs);
+        const M = parts.M;
+
+        // if M not finite, we can't compute
+        if (!Number.isFinite(M)) return { total: NaN, examTotal: NaN, parts };
+
+        const S_exam_base = 0.35*M + 0.35*F;
+        const S_exam_total = Math.min(70, S_exam_base + parts.S_bonus_raw);
+
+        const total = S_exam_total + parts.S_prac + parts.S_att;
+        return { total, examTotal: S_exam_total, parts };
+      }
+
+      function requiredFinalScore(inputs){
+        // Solve for minimal F such that Total >= 60
+        const parts = calcPieces(inputs);
+        const M = parts.M;
+        if (!Number.isFinite(M)){
+          return { req: NaN, edge: 'need_midterm', parts, examAtReq: NaN, totalAtReq: NaN };
+        }
+
+        // First, check "cap max" case feasibility: if exam section can reach 70, then max total = 70 + S_prac + S_att
+        const maxTotal = 70 + parts.S_prac + parts.S_att;
+
+        // If even maxTotal < PASS, then final cannot fix it under exam-cap rule.
+        if (maxTotal < PASS - 1e-9){
+          return { req: Infinity, edge: 'even_max_not_pass', parts, examAtReq: 70, totalAtReq: maxTotal };
+        }
+
+        // If already pass with F=0 (and exam cap applied), required is 0
+        const now0 = totalScoreGivenFinal(inputs, 0);
+        if (now0.total >= PASS - 1e-9){
+          return { req: 0, edge: 'already_pass', parts, examAtReq: now0.examTotal, totalAtReq: now0.total };
+        }
+
+        // Case 1: Not hitting cap at solution
+        // Total = 0.35*M + 0.35*F + S_bonus_raw + S_prac + S_att
+        // F = (PASS - S_prac - S_att - S_bonus_raw - 0.35*M)/0.35
+        const reqLinear = (PASS - parts.S_prac - parts.S_att - parts.S_bonus_raw - 0.35*M) / 0.35;
+
+        // But if at that F, exam section hits cap, then actual req may be lower/higher; we handle via check.
+        const reqCandidate = Math.max(0, reqLinear);
+        const test = totalScoreGivenFinal(inputs, reqCandidate);
+
+        if (test.examTotal < 70 - 1e-9){
+          // Not capped; good.
+          return { req: reqCandidate, edge: 'normal', parts, examAtReq: test.examTotal, totalAtReq: test.total };
+        }
+
+        // If capped at candidate, then the best we can do is cap at 70.
+        // Since maxTotal >= PASS already checked, required is the minimal F that achieves cap (or 0 if already capped etc.)
+        // Find F such that 0.35*M + 0.35*F + S_bonus_raw >= 70  => F >= (70 - S_bonus_raw - 0.35*M)/0.35
+        const reqToCap = (70 - parts.S_bonus_raw - 0.35*M) / 0.35;
+        const reqCap = Math.max(0, reqToCap);
+        const capScore = totalScoreGivenFinal(inputs, reqCap);
+        // capScore.total should be maxTotal
+        return { req: reqCap, edge: 'capped', parts, examAtReq: capScore.examTotal, totalAtReq: capScore.total };
+      }
+
+      // ---------- Encouragement copy ----------
+      const encouragementBank = {
+        low: [
+          '看起來你的期末壓力相對可控，穩穩把觀念補齊，成績會很漂亮。',
+          '這個需求分數很有希望：按部就班練題、把錯題整理起來就對了。',
+          '你已經在不錯的位置了，接下來重點是維持節奏，不要後段鬆掉。'
+        ],
+        mid: [
+          '這是「靠努力就能追到」的區間：每週固定練題＋觀念回顧，很有機會拉上去。',
+          '不要被數字嚇到，拆成每週小目標，你會發現其實做得到。',
+          '你離及格不遠：把易錯章節抓出來練，進步會很快。'
+        ],
+        high: [
+          '現在看到偏高的預估值很正常：先把可控項（實習、出席、加分次數）拉回來，期末需求會往下掉。',
+          '先別灰心，這只是預估工具：把練習做紮實、把小考與出席穩住，曲線會對你更友善。',
+          '你可以把重點放在「穩穩拿得到的分」：錯題回收、基本分不丟、每次小考都認真。'
+        ],
+        already: [
+          '目前的預估狀態下，你理論上已達標；但期末仍建議穩穩準備，讓分數更安心。',
+          '你現在的位置很不錯：繼續保持，期末把細節補起來會更漂亮。'
+        ],
+        edge: [
+          '系統顯示就算考試區滿分也可能不夠，請優先把實習課與出席拉回來；那會大幅改變結果。',
+          '這個結果偏極端：先把出席與實習課穩住，你會看到需求分數明顯下降。'
+        ]
+      };
+
+      function pick(arr){
+        if (!arr || !arr.length) return '';
+        return arr[Math.floor(Math.random()*arr.length)];
+      }
+
+      function buildMessage(req, edge){
+        if (!Number.isFinite(req)) {
+          return '先輸入期中成績後，系統才能開始計算期末需求預估值。';
+        }
+        if (edge === 'already_pass'){
+          return pick(encouragementBank.already) + '（此為預估值）';
+        }
+        if (edge === 'even_max_not_pass'){
+          return pick(encouragementBank.edge) + '（此為預估值）';
+        }
+        if (req <= 30) return pick(encouragementBank.low) + '（此為預估值）';
+        if (req <= 60) return pick(encouragementBank.mid) + '（此為預估值）';
+        return pick(encouragementBank.high) + '（此為預估值）';
+      }
+
+      // ---------- Tabs ----------
+      function setTab(tabId){
+        state.tab = tabId;
+
+        document.querySelectorAll('.panel').forEach(p => {
+          p.classList.toggle('active', p.id === tabId);
+        });
+
+        document.querySelectorAll('.navbtn').forEach(b => {
+          const isThis = b.getAttribute('data-tab') === tabId;
+          b.setAttribute('aria-current', isThis ? 'page' : 'false');
+        });
+
+        // Close mobile menu when switching
+        closeMobileMenu();
+      }
+
+      // ---------- Mobile menu ----------
+      function openMobileMenu(){
+        hambtn.setAttribute('aria-expanded', 'true');
+        mobileMenu.classList.add('open');
+      }
+      function closeMobileMenu(){
+        hambtn.setAttribute('aria-expanded', 'false');
+        mobileMenu.classList.remove('open');
+      }
+      function toggleMobileMenu(){
+        const exp = hambtn.getAttribute('aria-expanded') === 'true';
+        exp ? closeMobileMenu() : openMobileMenu();
+      }
+
+      // ---------- Input parsing ----------
+      function readInputs(){
+        // Midterm is required
+        const M = toNumber(midtermEl.value);
+        state.inputs.M = Number.isFinite(M) ? M : NaN;
+
+        // Others: blank -> 0
+        const P = toNumber(pracEl.value);
+        state.inputs.P = Number.isFinite(P) ? P : 0;
+
+        const A = toInt(absentEl.value);
+        state.inputs.A = Number.isFinite(A) ? Math.max(0, A) : 0;
+
+        const Qn = toInt(qEl.value);
+        state.inputs.Qn = Number.isFinite(Qn) ? Math.max(0, Qn) : 0;
+
+        const En = toInt(eEl.value);
+        state.inputs.En = Number.isFinite(En) ? Math.max(0, En) : 0;
+
+        const Fn = toInt(fEl.value);
+        state.inputs.Fn = Number.isFinite(Fn) ? Math.max(0, Fn) : 0;
+
+        // Validation UI
+        midtermEl.setAttribute('aria-invalid', isFilledMidterm() ? 'false' : 'true');
+        const Pclamped = clamp(state.inputs.P, 0, 100);
+        if (state.inputs.P !== Pclamped){
+          // keep internal clamped but don't auto overwrite input to avoid feeling "被改"
+          // you can uncomment next line if you prefer auto correction:
+          // pracEl.value = String(Pclamped);
+        }
+      }
+
+      // ---------- Render ----------
+      function render(){
+        // Calculate required final
+        const reqObj = requiredFinalScore(state.inputs);
+
+        // Update computed state
+        state.computed.bonusCount = reqObj.parts ? reqObj.parts.B : 0;
+        state.computed.attRate = reqObj.parts ? reqObj.parts.attRate : NaN;
+        state.computed.S_att = reqObj.parts ? reqObj.parts.S_att : NaN;
+        state.computed.S_prac = reqObj.parts ? reqObj.parts.S_prac : NaN;
+
+        // Conservative display: use ceil for required final (unless Infinity)
+        let reqDisplay = reqObj.req;
+        if (reqDisplay === Infinity){
+          reqFinalEl.textContent = '需要調整';
+        } else if (!Number.isFinite(reqDisplay)){
+          reqFinalEl.textContent = '—';
+        } else {
+          reqFinalEl.textContent = String(ceilSafe(reqDisplay));
+        }
+
+        // totalNow: use reqFinal as "plan point" and also show "currently (F=0)"? requirement says just show total now; we use total at required point for consistency.
+        // We'll show "目前預估總分" as total at required final (i.e., at the target). If you want "F=0" meaning current, adjust here.
+        const totalAtReq = reqObj.totalAtReq;
+        totalNowEl.textContent = Number.isFinite(totalAtReq) ? fmt1(totalAtReq) : '—';
+
+        bonusCountEl.textContent = String(state.computed.bonusCount);
+
+        examScoreEl.textContent = Number.isFinite(reqObj.examAtReq) ? fmt1(reqObj.examAtReq) : '—';
+        pracScoreEl.textContent = Number.isFinite(state.computed.S_prac) ? fmt1(state.computed.S_prac) : '—';
+        attScoreEl.textContent = Number.isFinite(state.computed.S_att) ? fmt1(state.computed.S_att) : '—';
+        attRateEl.textContent = Number.isFinite(state.computed.attRate) ? fmt0(state.computed.attRate) : '—';
+
+        // Status pill
+        if (!isFilledMidterm()){
+          statusText.textContent = '等你輸入期中成績後就會開始計算';
+        } else {
+          statusText.textContent = '已更新：你可以去「結果」或「圖形」看看';
+        }
+
+        // Encourage
+        encourageEl.textContent = buildMessage(reqObj.req, reqObj.edge);
+        encourageEl.insertAdjacentHTML('beforeend', '<small>提醒：這是預估值；請不要氣餒，繼續加油，你的努力會反映在分數上。</small>');
+
+        // Edge note
+        edgeNoteEl.textContent = '';
+        if (reqObj.edge === 'even_max_not_pass'){
+          edgeNoteEl.textContent = '備註：系統顯示在「考試區達到上限」的情境下，總分仍可能不足。請優先把實習課與出席拉回來（這兩塊通常最有效）。';
+        } else if (reqObj.edge === 'capped'){
+          edgeNoteEl.textContent = '備註：你的考試區在某些情境可能會達到上限，因此期末再往上增加的邊際效果會變小。';
+        } else if (reqObj.edge === 'already_pass'){
+          edgeNoteEl.textContent = '備註：這是工具的推算結果；仍建議穩穩準備，讓期末更安心。';
+        }
+
+        // Chart point label
+        const M = state.inputs.M;
+        ptMEl.textContent = Number.isFinite(M) ? fmt1(M) : '—';
+        ptFEl.textContent = (Number.isFinite(reqObj.req) && reqObj.req !== Infinity) ? String(ceilSafe(reqObj.req)) : '—';
+
+        // Chart description changes with mode
+        if (state.chartMode === 'A'){
+          chartDescEl.textContent = '固定你目前的出席、實習課與加分次數，觀察「期中分數不同時，期末需要幾分才有機會及格」。';
+        } else {
+          chartDescEl.textContent = '固定你目前的期中、出席、實習課與加分次數，觀察「期末分數不同時，預估總分如何變動」。';
+        }
+
+        // Draw chart
+        drawChart(reqObj);
+      }
+
+      // ---------- SVG Chart Drawing ----------
+      function drawChart(reqObj){
+        // Simple SVG plot with axes and a curve
+        const W = 900, H = 420;
+        const pad = { l: 66, r: 26, t: 22, b: 56 };
+        const plotW = W - pad.l - pad.r;
+        const plotH = H - pad.t - pad.b;
+
+        // Background shapes (Bauhaus)
+        const bgShapes = `
+          <g opacity="0.9">
+            <rect x="14" y="14" width="120" height="70" rx="18" fill="rgba(255,211,168,.55)"/>
+            <rect x="760" y="18" width="120" height="70" rx="18" fill="rgba(183,219,255,.55)"/>
+            <rect x="720" y="310" width="160" height="92" rx="22" fill="rgba(215,242,194,.55)"/>
+            <circle cx="88" cy="340" r="44" fill="rgba(255,198,223,.48)"/>
+          </g>
+        `;
+
+        function axLine(x1,y1,x2,y2,op=.18){
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(20,20,35,${op})" stroke-width="2" stroke-linecap="round"/>`;
+        }
+
+        function gridLine(x1,y1,x2,y2,op=.10){
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(20,20,35,${op})" stroke-width="1" stroke-linecap="round"/>`;
+        }
+
+        function text(x,y,txt,anchor='middle',size=12,weight=900,color='rgba(20,20,35,.70)'){
+          const safe = String(txt).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+          return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}"
+            font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI','Noto Sans TC','Microsoft JhengHei',Arial"
+            fill="${color}">${safe}</text>`;
+        }
+
+        // Decide mode
+        const mode = state.chartMode; // 'A' or 'B'
+
+        // Scales
+        let xMin, xMax, yMin, yMax, xLabel, yLabel;
+        const inputs = state.inputs;
+
+        const parts = reqObj.parts || calcPieces(inputs);
+
+        // Generate curve data
+        let pts = [];
+        let mark = null; // highlight point
+
+        if (mode === 'A'){
+          // X = midterm, Y = required final
+          xMin = 0;
+          // avoid showing midterm range text; but chart can extend a bit beyond user's input for clarity
+          const userM = Number.isFinite(inputs.M) ? inputs.M : 90;
+          xMax = Math.max(120, Math.min(200, userM + 60));
+
+          yMin = 0;
+          yMax = 120; // allow >100 display if needed as "推算值"
+          xLabel = '期中分數';
+          yLabel = '期末需求（預估）';
+
+          const step = (xMax - xMin) / 60;
+          for (let i=0;i<=60;i++){
+            const M = xMin + step*i;
+            const tmpInputs = { ...inputs, M };
+            const r = requiredFinalScore(tmpInputs);
+            let y = r.req;
+            if (!Number.isFinite(y) || y === Infinity) y = NaN;
+            pts.push({ x:M, y });
+          }
+
+          if (Number.isFinite(inputs.M) && Number.isFinite(reqObj.req) && reqObj.req !== Infinity){
+            mark = { x: inputs.M, y: reqObj.req };
+          }
+        } else {
+          // X = final, Y = total score
+          xMin = 0;
+          xMax = 150; // allow beyond 100
+          yMin = 0;
+          yMax = 100;
+          xLabel = '期末分數';
+          yLabel = '預估總分';
+
+          const step = (xMax - xMin) / 60;
+          for (let i=0;i<=60;i++){
+            const F = xMin + step*i;
+            const res = totalScoreGivenFinal(inputs, F);
+            let y = res.total;
+            if (!Number.isFinite(y)) y = NaN;
+            pts.push({ x:F, y });
+          }
+
+          if (Number.isFinite(inputs.M) && Number.isFinite(reqObj.req) && reqObj.req !== Infinity){
+            const resAtReq = totalScoreGivenFinal(inputs, reqObj.req);
+            mark = { x: reqObj.req, y: resAtReq.total };
+          }
+        }
+
+        function xToPx(x){
+          return pad.l + ( (x - xMin) / (xMax - xMin) ) * plotW;
+        }
+        function yToPx(y){
+          return pad.t + (1 - ( (y - yMin) / (yMax - yMin) )) * plotH;
+        }
+
+        // Build path (skip NaNs by breaking segments)
+        let d = '';
+        let started = false;
+        for (const p of pts){
+          if (!Number.isFinite(p.y)){
+            started = false;
+            continue;
+          }
+          const X = xToPx(p.x);
+          const Y = yToPx(clamp(p.y, yMin, yMax));
+          if (!started){
+            d += `M ${X.toFixed(2)} ${Y.toFixed(2)} `;
+            started = true;
+          } else {
+            d += `L ${X.toFixed(2)} ${Y.toFixed(2)} `;
+          }
+        }
+
+        // Grid ticks
+        const xTicks = 6;
+        const yTicks = 5;
+        let grid = '';
+        let labels = '';
+
+        for (let i=0;i<=xTicks;i++){
+          const x = xMin + (xMax - xMin)*(i/xTicks);
+          const X = xToPx(x);
+          grid += gridLine(X, pad.t, X, pad.t+plotH, .08);
+          labels += text(X, pad.t+plotH+28, Math.round(x), 'middle', 12, 900, 'rgba(20,20,35,.62)');
+        }
+        for (let i=0;i<=yTicks;i++){
+          const y = yMin + (yMax - yMin)*(i/yTicks);
+          const Y = yToPx(y);
+          grid += gridLine(pad.l, Y, pad.l+plotW, Y, .08);
+          labels += text(pad.l-12, Y+4, Math.round(y), 'end', 12, 900, 'rgba(20,20,35,.62)');
+        }
+
+        // Pass line
+        let passLine = '';
+        if (mode === 'B'){
+          const Yp = yToPx(PASS);
+          passLine = `
+            <line x1="${pad.l}" y1="${Yp}" x2="${pad.l+plotW}" y2="${Yp}"
+              stroke="rgba(80,120,255,.42)" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round"/>
+            ${text(pad.l+plotW-6, Yp-10, '及格門檻 60', 'end', 12, 950, 'rgba(80,120,255,.85)')}
+          `;
+        }
+
+        // Mark point
+        let markSvg = '';
+        if (mark && Number.isFinite(mark.y)){
+          const X = xToPx(mark.x);
+          const Y = yToPx(clamp(mark.y, yMin, yMax));
+          markSvg = `
+            <g>
+              <circle cx="${X}" cy="${Y}" r="11" fill="rgba(255,255,255,.85)" stroke="rgba(20,20,35,.20)" stroke-width="2"/>
+              <circle cx="${X}" cy="${Y}" r="6" fill="rgba(255,198,223,.95)" stroke="rgba(20,20,35,.16)" stroke-width="2"/>
+              ${text(X+10, Y-12, '你的點', 'start', 12, 950, 'rgba(20,20,35,.75)')}
+            </g>
+          `;
+        }
+
+        // Axes
+        const axes = `
+          ${axLine(pad.l, pad.t, pad.l, pad.t+plotH, .20)}
+          ${axLine(pad.l, pad.t+plotH, pad.l+plotW, pad.t+plotH, .20)}
+          ${text(pad.l + plotW/2, H-18, xLabel, 'middle', 13, 1000, 'rgba(20,20,35,.72)')}
+          ${text(18, pad.t + plotH/2, yLabel, 'middle', 13, 1000, 'rgba(20,20,35,.72)')}
+        `;
+
+        // Curve style
+        const curve = `
+          <path d="${d}" fill="none" stroke="rgba(20,20,35,.68)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${d}" fill="none" stroke="rgba(183,219,255,.90)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+        `;
+
+        // Top hint badges (not too much text)
+        const badgeText = mode === 'A' ? '固定其他條件' : '固定期中與其他條件';
+        const badges = `
+          <g>
+            <rect x="${pad.l}" y="${pad.t-2}" width="170" height="34" rx="14" fill="rgba(255,255,255,.62)" stroke="rgba(20,20,35,.10)"/>
+            ${text(pad.l+12, pad.t+20, badgeText, 'start', 12, 950, 'rgba(20,20,35,.70)')}
+          </g>
+        `;
+
+        chartEl.innerHTML = `
+          ${bgShapes}
+          <g>
+            ${grid}
+            ${passLine}
+            ${curve}
+            ${axes}
+            ${labels}
+            ${badges}
+            ${markSvg}
+          </g>
+        `;
+      }
+
+      // ---------- Events ----------
+      function wireNavButtons(){
+        document.querySelectorAll('.navbtn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            if (tabId) setTab(tabId);
+          });
+        });
+      }
+
+      function wireInputs(){
+        const onAnyInput = () => {
+          readInputs();
+          render();
+        };
+        [midtermEl, pracEl, absentEl, qEl, eEl, fEl].forEach(el => {
+          el.addEventListener('input', onAnyInput);
+          el.addEventListener('change', onAnyInput);
+        });
+      }
+
+      function wireButtons(){
+        btnRecalc.addEventListener('click', () => { readInputs(); render(); });
+
+        btnJump.addEventListener('click', () => {
+          const v = autoGoEl.value;
+          setTab(v);
+        });
+
+        btnBackInput.addEventListener('click', () => setTab('tab-input'));
+        btnBackResult.addEventListener('click', () => setTab('tab-result'));
+
+        modeA.addEventListener('click', () => {
+          state.chartMode = 'A';
+          modeA.setAttribute('aria-pressed','true');
+          modeB.setAttribute('aria-pressed','false');
+          render();
+        });
+        modeB.addEventListener('click', () => {
+          state.chartMode = 'B';
+          modeA.setAttribute('aria-pressed','false');
+          modeB.setAttribute('aria-pressed','true');
+          render();
+        });
+
+        hambtn.addEventListener('click', toggleMobileMenu);
+
+        // Close mobile menu when clicking outside
+        document.addEventListener('click', (e) => {
+          const target = e.target;
+          if (!mobileMenu.classList.contains('open')) return;
+          const within = mobileMenu.contains(target) || hambtn.contains(target);
+          if (!within) closeMobileMenu();
+        });
+
+        // ESC closes mobile menu
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeMobileMenu();
+        });
+      }
+
+      // ---------- Init ----------
+      function init(){
+        wireNavButtons();
+        wireInputs();
+        wireButtons();
+
+        // First render
+        readInputs();
+        render();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
